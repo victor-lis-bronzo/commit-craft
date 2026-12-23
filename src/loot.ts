@@ -5,7 +5,12 @@ export const PIECES = ['helmet', 'chestplate', 'leggings', 'boots'] as const;
 export type Piece = (typeof PIECES)[number];
 export type Material = 'leather' | 'wood' | 'stone' | 'copper' | 'chainmail' | 'iron' | 'diamond' | 'netherite' | 'elytra' | 'mace';
 
-export interface Options { weapon: Weapon; elytra: boolean }
+export interface Options {
+  weapon: Weapon;
+  elytra: boolean;
+  /** Shown on the card in place of the generated title. */
+  name?: string;
+}
 export interface Item { name: string; sprite: string; material: Material; enchanted: boolean; points: number }
 /** `enchants` lists what the weapon has gathered, newest last, each at its highest level. */
 export interface WeaponItem extends Item { enchants: string[] }
@@ -131,6 +136,25 @@ export function loadout(total: number, options: Options): Loadout {
     damage: Math.round((20 * damage) / stages.at(-1)!.damage),
     protection: PIECES.reduce((sum, piece) => sum + (armor[piece]?.points ?? 0), 0),
   };
+}
+
+/** Titles for finishing leather, chainmail, and diamond, then for the last level. */
+const TITLES: Record<Weapon, [string, string, string, string]> = {
+  sword: ['Squire', 'Duelist', 'Blademaster', 'PvP Legend'],
+  bow: ['Hunter', 'Archer', 'Sharpshooter', 'Eagle Eye'],
+  mace: ['Brawler', 'Crusher', 'Juggernaut', 'Earthshaker'],
+  spear: ['Scout', 'Lancer', 'Dragoon', 'Warlord'],
+};
+
+/** The title a player earns when they give no name. */
+export function rank(level: number, options: Options): string {
+  const wings = options.elytra && level >= 25;
+  if (level === MAX_LEVEL) return wings ? 'Sky Lord' : TITLES[options.weapon][3];
+  if (wings) return 'Skydiver';
+  if (level >= 25) return TITLES[options.weapon][2];
+  if (level >= 15) return TITLES[options.weapon][1];
+  if (level >= 5) return TITLES[options.weapon][0];
+  return level ? 'Rookie' : 'Newcomer';
 }
 
 export interface Activity { last7: number; activeDays30: number; streak: number }

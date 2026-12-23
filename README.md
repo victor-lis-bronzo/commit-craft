@@ -27,6 +27,7 @@ GitHub Action redraws the card.
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `login` | The repository owner | Account to draw |
+| `name` | _(empty)_ | Name to show; left empty, the card shows a title from the table below. Accents are dropped |
 | `weapon` | `sword` | `sword`, `bow`, `mace`, or `spear` |
 | `elytra` | `false` | Wear an elytra instead of the chestplate from the diamond tier on |
 | `textures` | `minecraft` | `minecraft` for the game's icons and font, `drawn` for this project's own pixel art, as in the samples above |
@@ -51,6 +52,16 @@ is never lost. There are 39 levels, the same for every class:
 Pieces arrive one at a time, with weapon upgrades in between. Swords and spears
 climb the materials and then gather enchantments; bows and maces gather
 enchantments from the start.
+
+Without a `name`, the card shows a title:
+
+| Weapon | Level 5 | Level 15 | Level 25 | Level 39 |
+| --- | --- | --- | --- | --- |
+| Sword | Squire | Duelist | Blademaster | PvP Legend |
+| Bow | Hunter | Archer | Sharpshooter | Eagle Eye |
+| Mace | Brawler | Crusher | Juggernaut | Earthshaker |
+| Spear | Scout | Lancer | Dragoon | Warlord |
+| Any, with an elytra | as above | as above | Skydiver | Sky Lord |
 
 - **Damage bar:** the weapon's damage relative to that weapon at its best.
 - **Armor bar:** protection points. Diamond already fills it; an elytra costs

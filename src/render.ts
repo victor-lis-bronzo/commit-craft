@@ -1,7 +1,7 @@
 /** Draws the card: armor and weapon slots on the left, the damage and protection bars on the right. */
 import type { Stats } from './github.ts';
 import { drawn, type Art, type Font, type Grid, type Icon } from './art.ts';
-import { PIECES, condition, loadout, type Item, type Options, type Piece, type Weapon } from './loot.ts';
+import { PIECES, condition, loadout, rank, type Item, type Options, type Piece, type Weapon } from './loot.ts';
 
 const WIDTH = 204;
 const HEIGHT = 86;
@@ -34,6 +34,12 @@ export const textWidth = (s: string, font: Font) => glyphs(s, font).reduce((n, g
 
 /** "6 to leather legs" becomes "6 to Leather Legs", as the game writes item names. */
 export const title = (s: string) => s.replace(/\b(?!to\b)[a-z]/g, (c) => c.toUpperCase());
+
+/** Drops accents and any character the font lacks. */
+export const printable = (s: string, font: Font) =>
+  [...s.normalize('NFD')].filter((c) => (font.lowercase ? c : c.toUpperCase()) in font.glyphs).join('').replace(/ +/g, ' ').trim();
+
+const escape = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function fit(s: string, max: number, font: Font): string {
   if (textWidth(s, font) <= max) return s;
@@ -127,6 +133,7 @@ export function render(stats: Stats, options: Options, art: Art = drawn): string
   for (let x = 63; x < 190; x += 7) ticks += pixels(x, 58, 1, 3);
 
   const { weapon, next } = gear;
+  const heading = printable(options.name ?? '', art.font) || rank(gear.level, options);
   const subtitle = weapon?.enchants.length ? text(title(weapon.enchants.at(-1)!), 56, 22, '#5ff', '#153f3f') : text(title(weapon?.name ?? 'bare hands'), 56, 22, '#aaa', '#2a2a2a');
   const body = [
     panel(),
@@ -134,7 +141,7 @@ export function render(stats: Stats, options: Options, art: Art = drawn): string
     item(weapon, options.weapon, 28, 61),
     effects,
     rect(50, 7, 147, 72, '#373737') + rect(51, 8, 146, 71, '#fff') + rect(51, 8, 145, 70, '#121212'),
-    text(fit(stats.login, TEXT_WIDTH, art.font), 56, 12, '#fff', '#3f3f3f'),
+    text(fit(heading, TEXT_WIDTH, art.font), 56, 12, '#fff', '#3f3f3f'),
     subtitle,
     bar('iconSword', gear.damage, 33, { enchanted: weapon?.enchanted, wave: strength > 0 }),
     bar('iconArmor', gear.protection, 44, { enchanted: PIECES.every((p) => gear.armor[p]?.enchanted) }),
@@ -143,13 +150,13 @@ export function render(stats: Stats, options: Options, art: Art = drawn): string
     next ? text(fit(title(`${next.missing} to ${next.drop}`), TEXT_WIDTH, art.font), 56, 67, '#9a9a9a', '#262626') : text('Fully Maxed Out', 56, 67, '#fa0', '#3f2a00'),
   ].join('');
 
-  const label = `${stats.login}: level ${level}, ${weapon?.name ?? 'bare hands'}${weapon?.enchants.length ? ` with ${weapon.enchants.join(', ')}` : ''}, damage ${gear.damage} of 20, armor ${gear.protection} of 20`;
+  const label = `${heading} (${stats.login}): level ${level}, ${weapon?.name ?? 'bare hands'}${weapon?.enchants.length ? ` with ${weapon.enchants.join(', ')}` : ''}, damage ${gear.damage} of 20, armor ${gear.protection} of 20`;
   const sheen = [[0, '#8a3cff', 0.12], [0.4, '#8a3cff', 0.15], [0.6, '#b469ff', 0.6], [0.8, '#8a3cff', 0.15], [1, '#8a3cff', 0.12]]
     .map(([offset, color, opacity]) => `<stop offset="${offset}" stop-color="${color}" stop-opacity="${opacity}"/>`).join('');
   // The gradient repeats every (14² + 8²) / 14 = 18.571 px along x, so that shift loops without a seam.
   const css = '.glint{mix-blend-mode:screen;animation:glint 3s linear infinite}@keyframes glint{to{transform:translateX(18.571px)}}' +
     '.wave{animation:wave 2.4s steps(1) infinite}@keyframes wave{0%{transform:translateY(-1px)}6%,100%{transform:none}}' +
     '@media(prefers-reduced-motion:reduce){.glint,.wave{animation:none}}';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * SCALE}" height="${HEIGHT * SCALE}" viewBox="0 0 ${WIDTH} ${HEIGHT}" shape-rendering="crispEdges" role="img" aria-label="${label}">` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * SCALE}" height="${HEIGHT * SCALE}" viewBox="0 0 ${WIDTH} ${HEIGHT}" shape-rendering="crispEdges" role="img" aria-label="${escape(label)}">` +
     `<defs><linearGradient id="sheen" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="14" y2="8" spreadMethod="repeat">${sheen}</linearGradient>${clips}</defs><style>${css}</style>${body}</svg>\n`;
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_LEVEL, WEAPONS, condition, loadout } from '../src/loot.ts';
+import { MAX_LEVEL, WEAPONS, condition, loadout, rank } from '../src/loot.ts';
 
 const every = WEAPONS.flatMap((weapon) => [false, true].map((elytra) => ({ weapon, elytra })));
 
@@ -54,4 +54,11 @@ test('the elytra replaces the chestplate only from the diamond tier on', () => {
 test('recent activity sets durability and effects', () => {
   assert.deepEqual(condition({ last7: 0, activeDays30: 0, streak: 0 }), { durability: 0.05, strength: 0, speed: 0 });
   assert.deepEqual(condition({ last7: 150, activeDays30: 30, streak: 30 }), { durability: 1, strength: 2, speed: 2 });
+});
+
+test('titles follow the weapon, the level, and the elytra once it is worn', () => {
+  const bow = { weapon: 'bow', elytra: false } as const;
+  assert.deepEqual([0, 1, 5, 15, 25, MAX_LEVEL].map((l) => rank(l, bow)), ['Newcomer', 'Rookie', 'Hunter', 'Archer', 'Sharpshooter', 'Eagle Eye']);
+  assert.deepEqual([24, 25, MAX_LEVEL].map((l) => rank(l, { ...bow, elytra: true })), ['Archer', 'Skydiver', 'Sky Lord']);
+  for (const o of every) assert.equal(loadout(2_999, o).level, 24);
 });

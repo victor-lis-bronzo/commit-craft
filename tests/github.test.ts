@@ -39,7 +39,7 @@ test('server errors are retried; a missing user or bad token is not', async () =
 
 test('inputs come from flags or the Action environment and are validated', () => {
   const env = { INPUT_LOGIN: 'octocat', INPUT_WEAPON: 'Bow', INPUT_ELYTRA: 'true', INPUT_OUTPUT: '', INPUT_TOKEN: 't' };
-  assert.deepEqual(readInputs([], env), { login: 'octocat', token: 't', textures: 'minecraft', output: 'commit-craft.svg', options: { weapon: 'bow', elytra: true } });
+  assert.deepEqual(readInputs([], env), { login: 'octocat', token: 't', textures: 'minecraft', output: 'commit-craft.svg', options: { weapon: 'bow', elytra: true, name: '' } });
   assert.equal(readInputs(['--login', 'other'], env).login, 'other');
   assert.throws(() => readInputs([], { ...env, INPUT_WEAPON: 'axe' }), /Unknown weapon/);
   assert.throws(() => readInputs([], { ...env, INPUT_ELYTRA: 'yes' }), /elytra/);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WEAPONS, loadout } from '../src/loot.ts';
 import { drawn } from '../src/art.ts';
-import { render, textWidth, title } from '../src/render.ts';
+import { printable, render, textWidth, title } from '../src/render.ts';
 import { FONT, PALETTES, SPRITES } from '../src/sprites.ts';
 
 test('sprites are square and use only palette keys', () => {
@@ -35,4 +35,15 @@ test('the card is deterministic, self-contained, and free of bad numbers', () =>
 test('labels are capitalized like item names', () => {
   assert.equal(title('300 to wind burst II'), '300 to Wind Burst II');
   assert.equal(title('6 to leather legs'), '6 to Leather Legs');
+});
+
+test('a given name replaces the title and cannot break out of the markup', () => {
+  const stats = { login: 'octo', total: 3400, last7: 0, activeDays30: 20, streak: 0 };
+  const label = (name?: string) => /aria-label="([^"]*)"/.exec(render(stats, { weapon: 'bow', elytra: false, name }))![1]!;
+  assert.match(label(), /^Sharpshooter \(octo\)/);
+  assert.match(label('João Ação'), /^Joao Acao \(octo\)/);
+  assert.match(label('🗡️ '), /^Sharpshooter/);
+  const all = { glyphs: Object.fromEntries([...'"<>&abc'].map((c) => [c, [1]])), lowercase: true };
+  assert.equal(printable('a"<b>&c', all), 'a"<b>&c');
+  assert.match(render(stats, { weapon: 'bow', elytra: false, name: 'a"<b>&c' }, { ...drawn, font: all }), /aria-label="a&#34;&#60;b&#62;&#38;c \(octo\)/);
 });

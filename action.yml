@@ -8,6 +8,9 @@ inputs:
   login:
     description: Account whose loadout to draw.
     default: ${{ github.repository_owner }}
+  name:
+    description: Name to show on the card. Left empty, the card shows a title earned by weapon and level, such as Skydiver.
+    default: ""
   weapon:
     description: One of sword, bow, mace, or spear.
     default: sword

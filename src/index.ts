@@ -9,7 +9,7 @@ import { render } from './render.ts';
 
 export function readInputs(argv: string[], env: NodeJS.ProcessEnv) {
   const text = { type: 'string' } as const;
-  const { values } = parseArgs({ args: argv, options: { login: text, weapon: text, elytra: text, textures: text, output: text } });
+  const { values } = parseArgs({ args: argv, options: { login: text, name: text, weapon: text, elytra: text, textures: text, output: text } });
   const input = (name: keyof typeof values, fallback = '') => (values[name] ?? env[`INPUT_${name.toUpperCase()}`] ?? '').trim() || fallback;
 
   const login = input('login');
@@ -22,7 +22,7 @@ export function readInputs(argv: string[], env: NodeJS.ProcessEnv) {
   if (textures !== 'minecraft' && textures !== 'drawn') throw new Error('textures must be minecraft or drawn');
   const token = env.INPUT_TOKEN || env.GITHUB_TOKEN;
   if (!token) throw new Error('Missing a token: set GITHUB_TOKEN');
-  return { login, token, textures, output: input('output', 'commit-craft.svg'), options: { weapon, elytra: elytra === 'true' } };
+  return { login, token, textures, output: input('output', 'commit-craft.svg'), options: { weapon, elytra: elytra === 'true', name: input('name') } };
 }
 
 async function main() {
