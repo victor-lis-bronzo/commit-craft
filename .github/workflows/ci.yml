@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, minecraft-textures]
   pull_request:
 
 permissions:
@@ -37,6 +37,7 @@ jobs:
         with:
           login: octocat
           weapon: bow
+          textures: drawn
           output: out/octocat.svg
       - uses: ./
         with:

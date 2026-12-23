@@ -29,6 +29,7 @@ GitHub Action redraws the card.
 | `login` | The repository owner | Account to draw |
 | `weapon` | `sword` | `sword`, `bow`, `mace`, or `spear` |
 | `elytra` | `false` | Wear an elytra instead of the chestplate from the diamond tier on |
+| `textures` | `minecraft` | `minecraft` for the game's icons and font, `drawn` for this project's own pixel art, as in the samples above |
 | `output` | `commit-craft.svg` | File to write |
 | `token` | The built-in token | Token for reading public data |
 
@@ -71,5 +72,10 @@ GITHUB_TOKEN=... node src/index.ts --login octocat --weapon bow --output card.sv
 
 ## Disclaimer
 
-A fan project with original pixel art. Not an official Minecraft product, and
-not approved by or associated with Mojang or Microsoft.
+A fan project. Not an official Minecraft product, and not approved by or
+associated with Mojang or Microsoft.
+
+The pixel art in this repository is original. With `textures: minecraft`, the
+Action reads the game's icons and font from Mojang's download server on each run and
+draws them into your card. Those belong to Mojang, and the card is yours
+to publish under [their usage guidelines](https://www.minecraft.net/en-us/usage-guidelines).

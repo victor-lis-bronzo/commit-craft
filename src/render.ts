@@ -1,7 +1,7 @@
 /** Draws the card: armor and weapon slots on the left, the damage and protection bars on the right. */
 import type { Stats } from './github.ts';
-import { PIECES, condition, loadout, type Item, type Options } from './loot.ts';
-import { FONT, PALETTES, SPRITES, type Pal } from './sprites.ts';
+import { drawn, type Art, type Font, type Grid, type Icon } from './art.ts';
+import { PIECES, condition, loadout, type Item, type Options, type Piece, type Weapon } from './loot.ts';
 
 const WIDTH = 204;
 const HEIGHT = 86;
@@ -11,14 +11,11 @@ const TEXT_WIDTH = 134;
 const rect = (x: number, y: number, w: number, h: number, fill: string) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
 const pixels = (x: number, y: number, w: number, h = 1) => `M${x} ${y}h${w}v${h}h-${w}z`;
 
-function sprite(name: string, x0: number, y0: number, palette: Pal, { mesh = false, columns = 99 } = {}) {
+/** Paints a grid with one path per color; `outline` covers every painted pixel. */
+function paint(grid: Grid, x0: number, y0: number) {
   const byColor = new Map<string, string>();
   let outline = '';
-  SPRITES[name]!.forEach((row, y) => {
-    const colors = [...row].slice(0, columns).map((key, x) => {
-      if (key === '.') return '';
-      return mesh && 'mlh'.includes(key) && (x + y) % 2 ? palette.d : palette[key as keyof Pal];
-    });
+  grid.forEach((colors, y) => {
     const runs = (values: unknown[], emit: (x: number, length: number) => void) => {
       for (let x = 0, end; x < values.length; x = end) {
         for (end = x + 1; end < values.length && values[end] === values[x]; end++);
@@ -31,20 +28,24 @@ function sprite(name: string, x0: number, y0: number, palette: Pal, { mesh = fal
   return { svg: [...byColor].map(([fill, d]) => `<path fill="${fill}" d="${d}"/>`).join(''), outline };
 }
 
-export const textWidth = (s: string) => [...s.toUpperCase()].reduce((n, c) => n + (FONT[c]?.length ?? 0) + 1, -1);
+const glyphs = (s: string, font: Font) => [...(font.lowercase ? s : s.toUpperCase())].map((c) => font.glyphs[c] ?? []);
 
-function fit(s: string, max: number): string {
-  if (textWidth(s) <= max) return s;
-  while (textWidth(`${s}..`) > max) s = s.slice(0, -1);
+export const textWidth = (s: string, font: Font) => glyphs(s, font).reduce((n, glyph) => n + glyph.length + 1, -1);
+
+/** "6 to leather legs" becomes "6 to Leather Legs", as the game writes item names. */
+export const title = (s: string) => s.replace(/\b(?!to\b)[a-z]/g, (c) => c.toUpperCase());
+
+function fit(s: string, max: number, font: Font): string {
+  if (textWidth(s, font) <= max) return s;
+  while (textWidth(`${s}..`, font) > max) s = s.slice(0, -1);
   return `${s}..`;
 }
 
-function text(s: string, x: number, y: number, color: string, shadow: string): string {
+function write(font: Font, s: string, x: number, y: number, color: string, shadow: string): string {
   let d = '';
-  for (const char of s.toUpperCase()) {
-    const glyph = FONT[char] ?? [];
+  for (const glyph of glyphs(s, font)) {
     glyph.forEach((bits, column) => {
-      for (let row = 0; row < 7; row++) {
+      for (let row = 0; row < 8; row++) {
         let n = 0;
         while ((bits >> (row + n)) & 1) n++;
         if (n) d += pixels(x + column, y + row, 1, n);
@@ -63,9 +64,10 @@ const panel = () =>
   rect(2, 2, WIDTH - 4, HEIGHT - 4, '#c6c6c6') + rect(2, 2, WIDTH - 5, 2, '#fff') + rect(2, 2, 2, HEIGHT - 5, '#fff') +
   rect(3, HEIGHT - 4, WIDTH - 5, 2, '#555') + rect(WIDTH - 4, 3, 2, HEIGHT - 5, '#555');
 
-export function render(stats: Stats, options: Options): string {
+export function render(stats: Stats, options: Options, art: Art = drawn): string {
   const gear = loadout(stats.total, options);
   const { durability, strength, speed } = condition(stats);
+  const text = (s: string, x: number, y: number, color: string, shadow: string) => write(art.font, s, x, y, color, shadow);
   let clips = '';
   let clipCount = 0;
 
@@ -75,39 +77,45 @@ export function render(stats: Stats, options: Options): string {
     return `<g clip-path="url(#${id})"><rect class="glint" x="${x - 32}" y="${y}" width="${w + 64}" height="${h}" fill="url(#sheen)"/></g>`;
   };
 
-  const item = (it: Item | undefined, empty: string, x: number, y: number) => {
-    if (!it) return slot(x, y) + sprite(empty, x + 1, y + 1, PALETTES.slot!).svg;
-    const art = sprite(it.sprite, x + 1, y + 1, PALETTES[it.material]!, { mesh: it.material === 'chainmail' });
-    let out = slot(x, y) + art.svg;
-    if (it.enchanted) out += glint(art.outline, x + 1, y + 1, 16, 16);
+  const item = (it: Item | undefined, empty: Piece | Weapon, x: number, y: number) => {
+    if (!it) return slot(x, y) + paint(art.emptySlot(empty), x + 1, y + 1).svg;
+    const picture = paint(art.item(it), x + 1, y + 1);
+    let out = slot(x, y) + picture.svg;
+    if (it.enchanted) out += glint(picture.outline, x + 1, y + 1, 16, 16);
     if (durability < 1) {
       out += rect(x + 3, y + 14, 13, 2, '#000') + rect(x + 3, y + 14, Math.max(1, Math.round(13 * durability)), 1, `hsl(${Math.round(120 * durability)},100%,50%)`);
     }
     return out;
   };
 
-  const effects = ([['iconSword', 'strength', strength], ['speed', 'speed', speed]] as const)
-    .filter(([, , level]) => level)
-    .map(([art, palette, level], i) => {
-      const y = 7 + 20 * i;
-      let out = rect(28, y, 18, 18, '#1b1b1b') + rect(29, y + 1, 16, 16, '#5a5a5a') + rect(30, y + 2, 14, 14, '#2c2c2c') + sprite(art, 32, y + 4, PALETTES[palette]!).svg;
-      for (let pip = 0; pip < level; pip++) out += rect(41 - pip * 2, y + 14, 1, 1, '#fff');
+  const effects = ([['strength', strength], ['speed', speed]] as const)
+    .filter(([, level]) => level)
+    .map(([effect, level], i) => {
+      const grid = art.effect(effect);
+      const large = grid.length > 14; // the game's 18-pixel icons need nearly the whole frame
+      const size = large ? 20 : 18;
+      const x = 28 - (large ? 1 : 0);
+      const y = 7 + (size + 2) * i;
+      const inset = (size - grid.length) >> 1;
+      let out = rect(x, y, size, size, '#1b1b1b') + (large ? '' : rect(x + 1, y + 1, 16, 16, '#5a5a5a')) + rect(x + (large ? 1 : 2), y + (large ? 1 : 2), large ? 18 : 14, large ? 18 : 14, '#2c2c2c');
+      out += paint(grid, x + inset, y + inset).svg;
+      for (let pip = 0; pip < level; pip++) out += rect(x + size - 5 - pip * 2, y + size - 4, 1, 1, '#fff');
       return out;
     }).join('');
 
-  const bar = (icon: string, value: number, y: number, { enchanted = false, wave = false }) => {
+  const bar = (icon: Icon, value: number, y: number, { enchanted = false, wave = false }) => {
     let out = '';
     let outline = '';
     for (let i = 0; i < 10; i++) {
       const x = 56 + i * 9;
-      const halves = value - i * 2;
-      let art = halves < 2 ? sprite(icon, x, y, PALETTES.empty!).svg : '';
-      if (halves >= 1) {
-        const filled = sprite(icon, x, y, PALETTES.steel!, { columns: halves >= 2 ? 9 : 5 });
-        art += filled.svg;
+      const { base, fill } = art.icon(icon, Math.min(2, Math.max(0, value - i * 2)) as 0 | 1 | 2);
+      let picture = base ? paint(base, x, y).svg : '';
+      if (fill) {
+        const filled = paint(fill, x, y);
+        picture += filled.svg;
         outline += filled.outline;
       }
-      out += wave ? `<g class="wave" style="animation-delay:${(i * 0.08).toFixed(2)}s">${art}</g>` : art;
+      out += wave ? `<g class="wave" style="animation-delay:${(i * 0.08).toFixed(2)}s">${picture}</g>` : picture;
     }
     if (enchanted && !wave) out += glint(outline, 56, y, 90, 9);
     return out + text(String(value), 152, y + 1, '#fff', '#3f3f3f');
@@ -119,20 +127,20 @@ export function render(stats: Stats, options: Options): string {
   for (let x = 63; x < 190; x += 7) ticks += pixels(x, 58, 1, 3);
 
   const { weapon, next } = gear;
-  const subtitle = weapon?.enchants.length ? text(weapon.enchants.at(-1)!, 56, 22, '#5ff', '#153f3f') : text(weapon?.name ?? 'bare hands', 56, 22, '#aaa', '#2a2a2a');
+  const subtitle = weapon?.enchants.length ? text(title(weapon.enchants.at(-1)!), 56, 22, '#5ff', '#153f3f') : text(title(weapon?.name ?? 'bare hands'), 56, 22, '#aaa', '#2a2a2a');
   const body = [
     panel(),
     ...PIECES.map((piece, i) => item(gear.armor[piece], piece, 7, 7 + 18 * i)),
     item(weapon, options.weapon, 28, 61),
     effects,
     rect(50, 7, 147, 72, '#373737') + rect(51, 8, 146, 71, '#fff') + rect(51, 8, 145, 70, '#121212'),
-    text(fit(stats.login, TEXT_WIDTH), 56, 12, '#fff', '#3f3f3f'),
+    text(fit(stats.login, TEXT_WIDTH, art.font), 56, 12, '#fff', '#3f3f3f'),
     subtitle,
     bar('iconSword', gear.damage, 33, { enchanted: weapon?.enchanted, wave: strength > 0 }),
     bar('iconArmor', gear.protection, 44, { enchanted: PIECES.every((p) => gear.armor[p]?.enchanted) }),
-    text(level, 191 - textWidth(level), 47, '#80ff20', '#203f08'),
+    text(level, 191 - textWidth(level, art.font), 47, '#80ff20', '#203f08'),
     rect(56, 57, 135, 5, '#000') + rect(57, 58, 133, 3, '#3a4a22') + rect(57, 58, filled, 3, '#80ff20') + rect(57, 60, filled, 1, '#4f9e14') + `<path fill="#000" fill-opacity=".33" d="${ticks}"/>`,
-    next ? text(fit(`${next.missing} to ${next.drop}`, TEXT_WIDTH), 56, 67, '#9a9a9a', '#262626') : text('fully maxed out', 56, 67, '#fa0', '#3f2a00'),
+    next ? text(fit(title(`${next.missing} to ${next.drop}`), TEXT_WIDTH, art.font), 56, 67, '#9a9a9a', '#262626') : text('Fully Maxed Out', 56, 67, '#fa0', '#3f2a00'),
   ].join('');
 
   const label = `${stats.login}: level ${level}, ${weapon?.name ?? 'bare hands'}${weapon?.enchants.length ? ` with ${weapon.enchants.join(', ')}` : ''}, damage ${gear.damage} of 20, armor ${gear.protection} of 20`;

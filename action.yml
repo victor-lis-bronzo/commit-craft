@@ -14,6 +14,9 @@ inputs:
   elytra:
     description: Wear an elytra instead of the chestplate from the diamond tier on, true or false.
     default: "false"
+  textures:
+    description: minecraft reads the game's icons from Mojang's server on each run; drawn uses this project's own pixel art.
+    default: minecraft
   output:
     description: SVG file to write, relative to the workspace.
     default: commit-craft.svg
