@@ -13,7 +13,7 @@ jobs:
   draw:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: victor-lis-bronzo/commit-craft@main
         with:
           weapon: sword # sword, bow, mace, or spear
