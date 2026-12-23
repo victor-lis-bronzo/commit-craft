@@ -98,7 +98,7 @@ Every level drops one item. The big milestones:
 <details>
 <summary><b>All 39 levels</b></summary>
 
-Weapon drops are listed as sword / spear / bow / mace, with repeats left out.
+Weapon drops are listed as sword / spear / bow / mace.
 
 | Level | Contributions | Drop |
 | ---: | ---: | --- |
@@ -136,11 +136,11 @@ Weapon drops are listed as sword / spear / bow / mace, with repeats left out.
 | 32 | 7,200 | Enchanted Boots |
 | 33 | 7,600 | **Weapon:** Sharpness II / Lunge II / Punch II / Wind Burst II |
 | 34 | 8,000 | Enchanted Helmet |
-| 35 | 8,400 | **Weapon:** Sharpness III / Sharpness IV / Unbreaking III |
+| 35 | 8,400 | **Weapon:** Sharpness III / Sharpness IV / Unbreaking III / Unbreaking III |
 | 36 | 8,800 | Enchanted Leggings |
 | 37 | 9,200 | **Weapon:** Sharpness IV / Lunge III / Infinity / Wind Burst III |
 | 38 | 9,600 | Enchanted Chestplate |
-| 39 | 10,000 | **Weapon:** Sharpness V / Power V / Density V |
+| 39 | 10,000 | **Weapon:** Sharpness V / Sharpness V / Power V / Density V |
 
 With `elytra: true`, the elytra replaces the chestplate from level 25 on.
 
