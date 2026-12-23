@@ -1,0 +1,27 @@
+name: commit-craft
+description: Turns GitHub contributions into a voxel-game loadout card for your profile README.
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  login:
+    description: Account whose loadout to draw.
+    default: ${{ github.repository_owner }}
+  weapon:
+    description: One of sword, bow, mace, or spear.
+    default: sword
+  elytra:
+    description: Wear an elytra instead of the chestplate from the diamond tier on, true or false.
+    default: "false"
+  output:
+    description: SVG file to write, relative to the workspace.
+    default: commit-craft.svg
+  token:
+    description: Token for reading public data. Keep the built-in token.
+    default: ${{ github.token }}
+
+# Node 24 runs TypeScript directly and the source has no dependencies, so there is no build to commit.
+runs:
+  using: node24
+  main: src/index.ts

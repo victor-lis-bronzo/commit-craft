@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: The committed samples match the code
+        run: npm run samples && git diff --exit-code docs
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Defaults
+        uses: ./
+      - uses: ./
+        with:
+          login: torvalds
+          weapon: spear
+          output: out/torvalds.svg
+      - uses: ./
+        with:
+          login: octocat
+          weapon: bow
+          output: out/octocat.svg
+      - uses: ./
+        with:
+          login: gaearon
+          weapon: mace
+          elytra: true
+          output: out/gaearon.svg
+      - name: An unknown weapon must fail
+        id: weapon
+        continue-on-error: true
+        uses: ./
+        with:
+          weapon: axe
+      - name: An unknown account must fail
+        id: login
+        continue-on-error: true
+        uses: ./
+        with:
+          login: nobody-has-this-name-0x7f
+      - name: Verify
+        run: |
+          test "${{ steps.weapon.outcome }} ${{ steps.login.outcome }}" = "failure failure"
+          mv commit-craft.svg out/
+          test "$(ls out | wc -l)" = 4
+          python3 -c 'import sys, xml.dom.minidom as x; [x.parse(f) for f in sys.argv[1:]]' out/*.svg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cards
+          path: out

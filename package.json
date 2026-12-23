@@ -1,0 +1,15 @@
+{
+  "name": "commit-craft",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turns GitHub contributions into a voxel-game loadout card for your profile README.",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "node --test tests/*.test.ts",
+    "samples": "node scripts/samples.ts",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": { "@types/node": "^22.10.2", "typescript": "^5.9.0" }
+}
