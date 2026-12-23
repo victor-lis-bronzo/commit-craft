@@ -212,6 +212,11 @@ GITHUB_TOKEN=... node src/index.ts --login octocat --weapon bow --output card.sv
 | `src/minecraft.ts` | Reads the game's icons and font |
 | `src/render.ts` | Draws the SVG |
 
+## License
+
+The code and the project's own pixel art are under the [MIT License](LICENSE).
+Minecraft's icons and font are not covered by it.
+
 ## Disclaimer
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR
