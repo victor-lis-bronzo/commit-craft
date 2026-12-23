@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: victor-lis-bronzo/commit-craft@main
+      - uses: victor-lis-bronzo/commit-craft@v2.0.0
         with:
           name: "" # your name, or empty for a title earned by weapon and level
           weapon: sword # sword, bow, mace, or spear

@@ -1,6 +1,6 @@
 /**
  * Minecraft's own textures, read from Mojang's download server while the card is drawn.
- * They belong to Mojang, so none are kept in this repository. Byte ranges fetch only the
+ * They belong to Mojang, so the source files are not kept in this repository. Byte ranges fetch only the
  * needed files out of the 42 MB game archive.
  */
 import { crc32, inflateRawSync, inflateSync } from 'node:zlib';
